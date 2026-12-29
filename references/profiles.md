@@ -5,7 +5,7 @@ Verify that the event, unit, time window, workload, build, and process or thread
 | Source | What it shows | How to interpret it |
 | --- | --- | --- |
 | CPU profile | Where computation ran | Network and lock waits are largely invisible. Compare with end-to-end elapsed time. |
-| Task trace | Which stage delayed the result | Nested spans overlap. Link parallel stages by dependencies and deferred stages by task ID. |
+| Task trace | Which stage delayed the result | Nested spans overlap. Link parallel stages by dependency and deferred stages by task ID. Recompute the critical path after each proposed change. Check whether earlier enqueueing advances pickup. |
 | Allocations and heap snapshots | Where allocations occur and what retains them | Allocation sites and owners may differ. Compare snapshots from the same phase and account for external buffers. |
 | Accelerator trace | Idle time, transfers, and computation | Match host submission to device completion. |
 
@@ -20,3 +20,9 @@ In pprof, use `-top` for flat cost, `-top -cum` for cumulative cost, and `-peek`
 ## Comparing recordings
 
 Match event types and sampling rules. Account for window length, machines, versions, workload, and coverage. Normalize costs per unit of time and per completed task when denominators are available. Falling traffic can increase a background thread's share of samples at a steady 0.2 CPU cores. Check wakeups and idle polls before changing its timer.
+
+## When evidence is incomplete
+
+A larger share can hide an absolute reduction. For 100 equivalent tasks, a function using 20% of 10 CPU seconds costs 20 ms per task. At 40% of 4 CPU seconds it costs 16 ms. This alone says nothing about wall time. If shares cover only resolved samples, multiply by resolved weight. Bound the total by assigning none and then all of the unknown weight to the function. If the decision changes, resolve symbols before recommending a reversal.
+
+For an offline review, identify what the recording covers, state the strongest supported conclusion, and name the one missing observation most likely to change the decision. For example, a CPU profile cannot resolve a suspected network stall. A trace linking request arrival to the last response byte can distinguish waiting from local work.
